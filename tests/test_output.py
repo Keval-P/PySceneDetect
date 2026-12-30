@@ -43,6 +43,7 @@ from scenedetect.output import (
     default_formatter,
     is_ffmpeg_available,
     split_video_ffmpeg,
+    split_video_mkvmerge,
     write_scene_list,
     write_scene_list_edl,
     write_scene_list_fcp7,
@@ -51,6 +52,7 @@ from scenedetect.output import (
     write_scene_list_html,
     write_scene_list_otio,
 )
+from scenedetect.platform import CommandTooLong
 from scenedetect.video_stream import VideoStream
 
 FFMPEG_ARGS = (
@@ -138,6 +140,22 @@ def test_split_video_ffmpeg_arg_override_whitespace(tmp_path, monkeypatch, arg_o
     duration_index = calls[0].index("-t")
     assert calls[0][duration_index + 2 : -2] == expected
     assert calls[0][-2:] == ["-sn", str(tmp_path / "video-Scene-001.mp4")]
+
+
+@pytest.mark.parametrize("split_video", [split_video_ffmpeg, split_video_mkvmerge])
+@pytest.mark.parametrize("error", [OSError, CommandTooLong])
+def test_split_video_command_cannot_run(tmp_path, monkeypatch, caplog, split_video, error):
+    """A command which could not be started must not be reported as success."""
+
+    def invoke_command(call):
+        raise error()
+
+    monkeypatch.setattr("scenedetect.output.video.invoke_command", invoke_command)
+    scenes = [(FrameTimecode(0, 30.0), FrameTimecode(30, 30.0))]
+
+    assert split_video("video.mp4", scenes, output_dir=tmp_path) == -1
+    # The error message is expected, so don't fail the test because of it.
+    caplog.clear()
 
 
 # TODO: Add tests for `split_video_mkvmerge`.

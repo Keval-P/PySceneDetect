@@ -178,8 +178,8 @@ def split_video_mkvmerge(
         show_output: If False, adds the --quiet flag when invoking `mkvmerge`.
         suppress_output: [DEPRECATED] DO NOT USE. For backwards compatibility only.
     Returns:
-        Return code of invoking mkvmerge (0 on success). If scene_list is empty, will
-        still return 0, but no commands will be invoked.
+        Return code of invoking mkvmerge (0 on success, -1 if it could not be run). If scene_list is
+        empty, will still return 0, but no commands will be invoked.
     """
     # Handle backwards compatibility with v0.5 API.
     if isinstance(input_video_path, list):
@@ -241,11 +241,13 @@ def split_video_mkvmerge(
             )
     except CommandTooLong:
         logger.error(_COMMAND_TOO_LONG_STRING)
+        return -1
     except OSError:
         logger.error(
             "mkvmerge could not be found on the system."
             " Please install mkvmerge to enable video output support."
         )
+        return -1
     if ret_val != 0:
         logger.error("Error splitting video (mkvmerge returned %d).", ret_val)
     return ret_val
@@ -284,8 +286,8 @@ def split_video_ffmpeg(
         formatter: Custom formatter callback. Overrides `output_file_template`.
 
     Returns:
-        Return code of invoking ffmpeg (0 on success). If scene_list is empty, will
-        still return 0, but no commands will be invoked.
+        Return code of invoking ffmpeg (0 on success, -1 if it could not be run). If scene_list is
+        empty, will still return 0, but no commands will be invoked.
     """
     # Handle backwards compatibility with v0.5 API.
     if isinstance(input_video_path, list):
@@ -381,9 +383,11 @@ def split_video_ffmpeg(
 
     except CommandTooLong:
         logger.error(_COMMAND_TOO_LONG_STRING)
+        return -1
     except OSError:
         logger.error(
             "ffmpeg could not be found on the system."
             " Please install ffmpeg to enable video output support."
         )
+        return -1
     return ret_val
